@@ -32,20 +32,6 @@
     "lint": "./node_modules/.bin/eslint {test}/** *.js",
     "test": "./node_modules/.bin/nyc --reporter=text --reporter=lcov ./node_modules/.bin/mocha --timeout 15000 --reporter spec test/**"
   },
-  "config": {
-    "travis-cov": {
-      "threshold": 100
-    },
-    "blanket": {
-      "pattern": [
-        "index.js"
-      ],
-      "data-cover-never": [
-        "node_modules",
-        "test"
-      ]
-    }
-  },
   "dependencies": {
     "chalk": "~0.4.0",
     "lodash": "~4.11.1"
