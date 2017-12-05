@@ -47,6 +47,9 @@
   "engines": {
     "node": ">=6.3.0"
   },
+  "files": [
+    "index.js"
+  ],
   "license": "MIT",
   "contributors": [
     {
