@@ -39,6 +39,7 @@
     "eslint": "^4.12.1",
     "eslint-config-vixo": "^2.0.1",
     "mocha": "^4.0.1",
+    "nyc": "^11.3.0",
     "winston": "^3.0.0-rc1"
   },
   "peerDependencies": {
