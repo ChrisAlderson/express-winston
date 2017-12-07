@@ -162,7 +162,9 @@ exports.errorLogger = ({
 
     const message = msg(req, res, err)
     const l = typeof level === 'function' ? level(req, res, err) : level
-    winstonInstance.log(l, message, { metaObj })
+    winstonInstance.log(l, message, {
+      meta: metaObj
+    })
 
     return next(err)
   }
@@ -224,7 +226,10 @@ function filterBody({
   }
 
   if (bodyBlacklist.length > 0 && bodyWhitelist.length === 0) {
-    return filterObject(req.body, bodyWhitelist, requestFilter)
+    const whitelist = Object.keys(req.body).concat(bodyBlacklist)
+      .filter((elem, pos, arr) => arr.indexOf(elem) === pos)
+
+    return filterObject(req.body, whitelist, requestFilter)
   } else if (
     requestWhitelist.indexOf('body') >= -1 &&
       bodyWhitelist.length === 0 &&

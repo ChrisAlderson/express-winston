@@ -217,7 +217,10 @@ const winston = require('winston')
 
 const app = express()
 
-app.use(bodyParser())
+app.use(bodyParser.urlencoded({
+  extended: true
+}))
+app.use(bodyParser.json())
 app.use(methodOverride())
 
 // Let's make our express `Router` first.
@@ -229,14 +232,14 @@ router.get('/error', (req, res, next) => {
   return next(new Error(msg))
 });
 
-app.get('/', (req, res, next) => {
+router.get('/', (req, res, next) => {
   const msg = 'This is a normal request, it should be logged to the console'
-  return json({ msg })
+  return res.json({ msg })
 })
 
 // Create a winston instance, can be configured however you want.
 const winstonInstance = winston.createLogger({
-  transports new winston.transports.Console({
+  transports: new winston.transports.Console({
     format: winston.format.json({
       space: 2
     })
@@ -250,7 +253,7 @@ app.use(expressWinston.logger({ winstonInstance }))
 app.use(router)
 
 // express-winston errorLogger makes sense AFTER the router.
-app.use(expressWinston.errorLogger({ winstonInstance ))
+app.use(expressWinston.errorLogger({ winstonInstance }))
 
 const port = process.env.PORT || 3000
 app.listen(port, () => {
@@ -264,7 +267,28 @@ Browse `/` to see a regular HTTP logging like this:
 
 ```json
 {
-  "TODO": "add example"
+  "req": {
+    "url": "/",
+    "headers": {
+      "host": "193.70.43.199:3000",
+      "connection": "keep-alive",
+      "x-postman-interceptor-id": "4fb3ba8b-1d19-ddb5-4293-564ff989db70",
+      "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/62.0.3202.94 Safari/537.36",
+      "accept": "*/*",
+      "accept-encoding": "gzip, deflate",
+      "accept-language": "en-GB,en-US;q=0.9,en;q=0.8"
+    },
+    "method": "GET",
+    "httpVersion": "1.1",
+    "originalUrl": "/",
+    "query": {}
+  },
+  "res": {
+    "statusCode": 200
+  },
+  "responseTime": 4,
+  "level": "info",
+  "message": "HTTP GET /"
 }
 ```
 
@@ -273,7 +297,69 @@ in the express pipeline like this:
 
 ```json
 {
-  "TODO": "add example"
+  "meta": {
+    "error": {},
+    "level": "error",
+    "message": "uncaughtException: This is an error and it should be logged to the console\nError: This is an error and it should be logged to the console\n    at router.get (/root/test/index.js:21:15)\n    at Layer.handle [as handle_request] (/root/test/node_modules/express/lib/router/layer.js:95:5)\n    at next (/root/test/node_modules/express/lib/router/route.js:137:13)\n    at Route.dispatch (/root/test/node_modules/express/lib/router/route.js:112:3)\n    at Layer.handle [as handle_request] (/root/test/node_modules/express/lib/router/layer.js:95:5)\n    at /root/test/node_modules/express/lib/router/index.js:281:22\n    at Function.process_params (/root/test/node_modules/express/lib/router/index.js:335:12)\n    at next (/root/test/node_modules/express/lib/router/index.js:275:10)\n    at Function.handle (/root/test/node_modules/express/lib/router/index.js:174:3)\n    at router (/root/test/node_modules/express/lib/router/index.js:47:12)",
+    "stack": "Error: This is an error and it should be logged to the console\n    at router.get (/root/test/index.js:21:15)\n    at Layer.handle [as handle_request] (/root/test/node_modules/express/lib/router/layer.js:95:5)\n    at next (/root/test/node_modules/express/lib/router/route.js:137:13)\n    at Route.dispatch (/root/test/node_modules/express/lib/router/route.js:112:3)\n    at Layer.handle [as handle_request] (/root/test/node_modules/express/lib/router/layer.js:95:5)\n    at /root/test/node_modules/express/lib/router/index.js:281:22\n    at Function.process_params (/root/test/node_modules/express/lib/router/index.js:335:12)\n    at next (/root/test/node_modules/express/lib/router/index.js:275:10)\n    at Function.handle (/root/test/node_modules/express/lib/router/index.js:174:3)\n    at router (/root/test/node_modules/express/lib/router/index.js:47:12)",
+    "exception": true,
+    "date": "Thu Dec 07 2017 13:14:57 GMT+0100 (CET)",
+    "process": {
+      "pid": 10993,
+      "uid": 0,
+      "gid": 0,
+      "cwd": "/root",
+      "execPath": "/usr/local/bin/node",
+      "version": "v9.2.0",
+      "argv": [
+        "/usr/local/bin/node",
+        "/root/test/index.js"
+      ],
+      "memoryUsage": {
+        "rss": 40235008,
+        "heapTotal": 18694144,
+        "heapUsed": 11331800,
+        "external": 265979
+      }
+    },
+    "os": {
+      "loadavg": [
+        0,
+        0,
+        0
+      ],
+      "uptime": 518868
+    },
+    "trace": [
+      {
+        "column": 15,
+        "file": "/root/test/index.js",
+        "function": "router.get",
+        "line": 21,
+        "method": "get",
+        "native": false
+      },
+      ...   
+    ],
+    "req": {
+      "url": "/error",
+      "headers": {
+        "host": "193.70.43.199:3000",
+        "connection": "keep-alive",
+        "x-postman-interceptor-id": "57e1a8b3-86fe-99fc-cc83-826683bb1240",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/62.0.3202.94 Safari/537.36",
+        "accept": "*/*",
+        "accept-encoding": "gzip, deflate",
+        "accept-language": "en-GB,en-US;q=0.9,en;q=0.8"
+      },
+      "method": "GET",
+      "httpVersion": "1.1",
+      "originalUrl": "/error",
+      "query": {}
+    }
+  },
+  "level": "error",
+  "message": "HTTP GET /error This is an error and it should be logged to the console"
 }
 ```
 
@@ -328,7 +414,6 @@ expressWinston.responseWhitelist.push('body')
 
 ## Route-Specific Whitelists and Blacklists
 
-New in version 0.2.x is the ability to add whitelist elements in a route.
 `express-winston` adds a `_routeWhitelists` object to the `req`uest, containing
 `.body`, `.req` and .res` properties, to which you can set an array of
 'whitelist' parameters to include in the log, specific to the route in
@@ -350,7 +435,40 @@ Post to `/user/register` would give you something like the following:
 
 ```json
 {
-  "TODO": "add example"
+  "req": {
+    "url": "/user/register",
+    "headers": {
+      "host": "193.70.43.199:3000",
+      "connection": "keep-alive",
+      "content-length": "62",
+      "origin": "chrome-extension://aicmkgpgakddgnaphhhpliifpcfhicfo",
+      "x-postman-interceptor-id": "4c4d47f2-3777-d7c5-7b3f-873d8cf6b341",
+      "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/62.0.3202.94 Safari/537.36",
+      "content-type": "application/json",
+      "accept": "*/*",
+      "accept-encoding": "gzip, deflate",
+      "accept-language": "en-GB,en-US;q=0.9,en;q=0.8"
+    },
+    "method": "POST",
+    "httpVersion": "1.1",
+    "originalUrl": "/user/register",
+    "query": {},
+    "body": {
+      "username": "myUsername",
+      "email": "myEmail",
+      "age": 69
+    }
+  },
+  "res": {
+    "statusCode": 200,
+    "_headers": {
+      "x-powered-by": "Express",
+      "vary": "X-HTTP-Method-Override"
+    }
+  },
+  "responseTime": 0,
+  "level": "info",
+  "message": "HTTP POST /user/register"
 }
 ```
 
