@@ -19,7 +19,8 @@
 [express.js](https://github.com/expressjs/express) application.  It uses
 'whitelists' to select properties from the request and response objects.
 
-To make use of express-winston, you need to add the following to your application:
+To make use of `express-winston`, you need to add the following to your
+application:
 
 In `package.json`:
 
@@ -56,33 +57,92 @@ app.use(router) // Notice how the router goes after the logger.
 
 #### Options
 
-``` js
-    transports: [<WinstonTransport>], // list of all winston transports instances to use.
-    winstonInstance: <WinstonLogger>, // a winston logger instance. If this is provided the transports option is ignored.
-    level: String or function(req, res) { return String; }, // log level to use, the default is "info". Assign a  function to dynamically set the level based on request and response, or a string to statically set it always at that level. statusLevels must be false for this setting to be used.
-    msg: String // customize the default logging message. E.g. "{{res.statusCode}} {{req.method}} {{res.responseTime}}ms {{req.url}}", "HTTP {{req.method}} {{req.url}}".
-    expressFormat: Boolean, // Use the default Express/morgan request formatting. Enabling this will override any msg if true. Will only output colors when colorize set to true
-    colorize: Boolean, // Color the text and status code, using the Express/morgan color palette (text: gray, status: default green, 3XX cyan, 4XX yellow, 5XX red).
-    meta: Boolean, // control whether you want to log the meta data about the request (default to true).
-    baseMeta: Object, // default meta data to be added to log, this will be merged with the meta data.
-    metaField: String, // if defined, the meta data will be added in this field instead of the meta root object.
-    statusLevels: Boolean or Object // different HTTP status codes caused log messages to be logged at different levels (info/warn/error), the default is false. Use an object to control the levels various status codes are logged at. Using an object for statusLevels overrides any setting of options.level.
-    ignoreRoute: function (req, res) { return false; } // A function to determine if logging is skipped, defaults to returning false. Called _before_ any later middleware.
-    skip: function(req, res) { return false; } // A function to determine if logging is skipped, defaults to returning false. Called _after_ response has already been sent.
-    requestFilter: function (req, propName) { return req[propName]; } // A function to filter/return request values, defaults to returning all values allowed by whitelist. If the function returns undefined, the key/value will not be included in the meta.
-    responseFilter: function (res, propName) { return res[propName]; } // A function to filter/return response values, defaults to returning all values allowed by whitelist. If the function returns undefined, the key/value will not be included in the meta.
-    requestWhitelist: [String] // Array of request properties to log. Overrides global requestWhitelist for this instance
-    responseWhitelist: [String] // Array of response properties to log. Overrides global responseWhitelist for this instance
-    bodyWhitelist: [String] // Array of body properties to log. Overrides global bodyWhitelist for this instance
-    bodyBlacklist: [String] // Array of body properties to omit from logs. Overrides global bodyBlacklist for this instance
-    ignoredRoutes: [String] // Array of paths to ignore/skip logging. Overrides global ignoredRoutes for this instance
-    dynamicMeta: function(req, res) { return [Object]; } // Extract additional meta data from request or response (typically req.user data if using passport). meta must be true for this function to be activated
+```js
+const options = {
+  responseWhitelist: [String]       // Array of response properties to log.
+                                    // Overrides global responseWhitelist for
+                                    // this instance.
 
+  requestWhitelist: [String]        // Array of request properties to log.
+                                    // Overrides global requestWhitelist for
+                                    // this instance.
+
+  bodyWhitelist: [String]           // Array of body properties to log.
+                                    // Overrides global bodyWhitelist for this
+                                    // instance.
+
+  bodyBlacklist: [String]           // Array of body properties to omit from
+                                    // logs. Overrides global bodyBlacklist for
+                                    // this instance.
+
+  requestFilter(req, propName) {    // A function to filter/return request
+    return Object                   // values, defaults to returning all
+  }                                 // values allowed by whitelist. If the
+                                    // function returns undefined, the
+                                    // key/value will not be included in the
+                                    // meta.
+   
+  responseFilter(res, propName) {   // A function to filter/return response
+    return Object                   // values, defaults to returning all
+  }                                 // values allowed by whitelist. If the
+                                    // function returns undefined, the
+                                    // key/value will not be included in the
+                                    // meta.
+
+  ignoredRoutes: [String]           // Array of paths to ignore/skip logging.
+                                    // Overrides global ignoredRoutes for this
+                                    // instance.
+
+  ignoreRoute(req, res) {           // A function to determine if logging is
+     return Boolean                 // skipped, defaults to returning false.
+  }                                 // Called _before_ any later middleware.
+
+  skip(req, res) {                  // A function to determine if logging
+    return Boolean                  // is skipped, defaults to returning false.
+  }                                 // Called _after_ response has already been
+                                    // sent.
+
+  winstonInstance: <WinstonLogger>, // A winston logger instance. If this is
+                                    // provided the transports option is
+                                    // ignored.
+
+  msg(req, res, err) {              // Customize the default logging message. 
+    return Sring 
+  } 
+
+  baseMeta: Object,                 // Default meta data to be added to log,
+                                    // this will be merged with the error data.
+
+  metaField: String,                // If defined, the meta data will be added
+                                    // in this field instead of the meta root
+                                    // object.
+
+  dynamicMeta(req, res, err) {      // Extract additional meta data from
+    return [Object]                 // request or response (typically req.user
+  }                                 // data if using passport). meta must be
+                                    // true for this function to be activated
+
+  level(req, res, err) {            // Custom log level for errors (default is
+    return String                   // 'error'). Assign a function to
+  }                                 // dynamically set the log level based on
+                                    // request, response, and the exact error.
+                                    // Can also be a plain string.
+
+  statusLevels: Boolean or Object   // Different HTTP status codes caused log
+                                    // messages to be logged at different
+                                    // levels (info/warn/error), the default is
+                                    // false. Use an object to control the
+                                    // levels various status codes are logged
+                                    // at. Using an object for statusLevels
+                                    // overrides any setting of options.level.
+}
+app.use(expressWinston.logger(options))
 ```
 
 ### Error Logging
 
-Use `expressWinston.errorLogger(options)` to create a middleware that log the errors of the pipeline.
+Use `expressWinston.errorLogger(options)` to create a middleware that log the
+errors of the pipeline.
 
 ``` js
 const express = require('express')
@@ -92,20 +152,54 @@ app.use(router) // Notice how the router goes first.
 app.use(expressWinston.errorLogger())
 ```
 
-The logger needs to be added AFTER the express router(`app.router)`) and BEFORE any of your custom error handlers(`express.handler`). Since express-winston will just log the errors and not __handle__ them, you can still use your custom error handler like `express.handler`, just be sure to put the logger before any of your handlers.
+The logger needs to be added AFTER the express router(`app.router)`) and BEFORE
+any of your custom error handlers(`express.handler`). Since express-winston
+will just log the errors and not __handle__ them, you can still use your custom
+error handler like `express.handler`, just be sure to put the logger before any
+of your handlers.
 
 #### Options
 
-``` js
-    transports: [<WinstonTransport>], // list of all winston transports instances to use.
-    winstonInstance: <WinstonLogger>, // a winston logger instance. If this is provided the transports option is ignored
-    msg: String // customize the default logging message. E.g. "{{err.message}} {{res.statusCode}} {{req.method}}".
-    baseMeta: Object, // default meta data to be added to log, this will be merged with the error data.
-    metaField: String, // if defined, the meta data will be added in this field instead of the meta root object.
-    requestFilter: function (req, propName) { return req[propName]; } // A function to filter/return request values, defaults to returning all values allowed by whitelist. If the function returns undefined, the key/value will not be included in the meta.
-    requestWhitelist: [String] // Array of request properties to log. Overrides global requestWhitelist for this instance
-    level: String or function(req, res, err) { return String; }// custom log level for errors (default is 'error'). Assign a function to dynamically set the log level based on request, response, and the exact error.
-    dynamicMeta: function(req, res, err) { return [Object]; } // Extract additional meta data from request or response (typically req.user data if using passport). meta must be true for this function to be activated
+```js
+const options = {
+  requestWhitelist: [String]        // Array of request properties to log.
+                                    // Overrides global requestWhitelist for
+                                    // this instance.
+
+  requestFilter(req, propName) {    // A function to filter/return request
+    return Object                   // values, defaults to returning all
+  }                                 // values allowed by whitelist. If the
+                                    // function returns undefined, the
+                                    // key/value will not be included in the
+                                    // meta.
+
+  winstonInstance: <WinstonLogger>, // A winston logger instance. If this is
+                                    // provided the transports option is
+                                    // ignored.
+
+  msg(req, res, err) {              // Customize the default logging message. 
+    return Sring 
+  } 
+
+  baseMeta: Object,                 // Default meta data to be added to log,
+                                    // this will be merged with the error data.
+
+  metaField: String,                // If defined, the meta data will be added
+                                    // in this field instead of the meta root
+                                    // object.
+
+  dynamicMeta(req, res, err) {      // Extract additional meta data from
+    return [Object]                 // request or response (typically req.user
+  }                                 // data if using passport). meta must be
+                                    // true for this function to be activated
+
+  level(req, res, err) {            // Custom log level for errors (default is
+    return String                   // 'error'). Assign a function to
+  }                                 // dynamically set the log level based on
+                                    // request, response, and the exact error.
+                                    // Can also be a plain string.
+}
+app.use(expressWinston.errorLogger(options))
 ```
 
 If you're using a winston logger instance elsewhere and have already set up
@@ -281,9 +375,9 @@ router.post('/user/register', (req, res, next) => {
 })
 ```
 
-If both `req._bodyWhitelist.body` and `req._bodyBlacklist.body` are set the result will be the white listed properties
-excluding any black listed ones. In the above example, only 'email' and 'age' would be included.
-
+If both `req._bodyWhitelist.body` and `req._bodyBlacklist.body` are set the
+result will be the white listed properties excluding any black listed ones. In
+the above example, only 'email' and 'age' would be included.
 
 ## Custom Status Levels
 
