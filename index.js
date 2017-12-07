@@ -257,8 +257,6 @@ exports.logger = ({
   },
   baseMeta = {},
   metaField = null,
-  colorize = false,
-  expressFormat = false,
   ignoreRoute = () => false,
   skip = exports.defaultSkip,
   meta = true,
