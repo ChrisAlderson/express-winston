@@ -38,6 +38,13 @@ exports.requestWhitelist = [
 ]
 
 /**
+ * A default list of properties in the response object that are allowed to be
+ * logged. These properties will be safely included in the meta of the log.
+ * @type {Array<string>}
+ */
+exports.responseWhitelist = ['statusCode']
+
+/**
  * A default list of properties in the request body that are allowed to be
  * logged. This will normally be empty here, since it should be done at the
  * route level.
@@ -51,13 +58,6 @@ exports.bodyWhitelist = []
  * @type {Array<string>}
  */
 exports.bodyBlacklist = []
-
-/**
- * A default list of properties in the response object that are allowed to be
- * logged. These properties will be safely included in the meta of the log.
- * @type {Array<string>}
- */
-exports.responseWhitelist = ['statusCode']
 
 /**
  * A list of request routes that will be skipped instead of being logged. This
@@ -93,6 +93,18 @@ exports.defaultResponseFilter = (res, propName) => res[propName]
 exports.defaultSkip = () => false
 
 /**
+ * The default winston instance to use.
+ * @type {Object}
+ */
+exports.defaultWinstonInstance = winston.createLogger({
+  transports: new winston.transports.Console({
+    format: winston.format.json({
+      space: 2
+    })
+  })
+})
+
+/**
  * Filter an object with a whitelist.
  * @todo Replace `forEach` with reduce?
  * @param {!Object} originalObj - The
@@ -124,20 +136,14 @@ function filterObject(originalObj, whiteList, initialFilter) {
 exports.errorLogger = ({
   requestWhitelist = exports.requestWhitelist,
   requestFilter = exports.defaultRequestFilter,
-  winstonInstance = winston.createLogger({
-    transports: new winston.transports.Console({
-      format: winston.format.json({
-        space: 2
-      })
-    })
-  }),
+  winstonInstance = exports.defaultWinstonInstance,
   msg = (req, res, err) => {
     return `HTTP ${req.method} ${req.url} ${err.message}`
   },
   baseMeta = {},
   metaField = null,
   level = 'error',
-  dynamicMeta = (req, res, err) => null
+  dynamicMeta
 } = {}) => {
   return (err, req, res, next) => {
     let metaObj = winston.exceptions.getAllInfo(err)
@@ -170,9 +176,9 @@ exports.errorLogger = ({
  * @returns {string} - A log level.
  */
 function levelFromStatus(statusCode, statusLevels) {
-  let level = ''
+  let level = 'info'
 
-  if (statusCode >= 100) {
+  if (statusCode >= 200) {
     level = statusLevels.success || 'info'
   }
   if (statusCode >= 400) {
@@ -186,19 +192,6 @@ function levelFromStatus(statusCode, statusLevels) {
 }
 
 /**
- * Parsse a string to an object.
- * @param {!string} string - The string to parse.
- * @returns {Object|undefined}  - The string as an object.
- */
-function safeJSONParse(string) {
-  try {
-    return JSON.parse(string)
-  } catch (e) {
-    return undefined
-  }
-}
-
-/**
  * Parse a body objecct to a string.
  * @param {!Object} body - The body to parse.
  * @param {!boolean} isJson - Boolean to check if the body is json.
@@ -208,7 +201,7 @@ function bodyToString(body, isJson) {
   const stringBody = body && body.toString()
 
   if (isJson) {
-    return safeJSONParse(body) || stringBody
+    return JSON.parse(body)
   }
 
   return stringBody
@@ -231,10 +224,7 @@ function filterBody({
   }
 
   if (bodyBlacklist.length > 0 && bodyWhitelist.length === 0) {
-    const whitelist = Object.keys(req.body).concat(bodyBlacklist)
-      .filter((elem, pos, arr) => arr.indexOf(elem) === pos)
-
-    return filterObject(req.body, whitelist, requestFilter)
+    return filterObject(req.body, bodyWhitelist, requestFilter)
   } else if (
     requestWhitelist.indexOf('body') >= -1 &&
       bodyWhitelist.length === 0 &&
@@ -259,13 +249,7 @@ exports.logger = ({
   requestFilter = exports.defaultRequestFilter,
   responseFilter = exports.defaultResponseFilter,
   ignoredRoutes = exports.ignoredRoutes,
-  winstonInstance = winston.createLogger({
-    transports: new winston.transports.Console({
-      format: winston.format.json({
-        space: 2
-      })
-    })
-  }),
+  winstonInstance = exports.defaultWinstonInstance,
   statusLevels = false,
   level = 'info',
   msg = (req, res) => {
@@ -277,8 +261,8 @@ exports.logger = ({
   expressFormat = false,
   ignoreRoute = () => false,
   skip = exports.defaultSkip,
-  dynamicMeta = (req, res) => null,
-  meta = true
+  meta = true,
+  dynamicMeta
 } = {}) => {
   return (req, res, next) => {
     req._startTime = new Date()
@@ -312,12 +296,10 @@ exports.logger = ({
         })
 
         if (responseWhitelist.indexOf('body') > -1) {
-          if (chunk) {
-            const contentType = res._headers['content-type']
-            const isJson = contentType && contentType.indexOf('json') >= 0
+          const contentType = res._headers['content-type']
+          const isJson = contentType && contentType.indexOf('json') >= 0
 
-            metaObj.res.body = bodyToString(chunk, isJson)
-          }
+          metaObj.res.body = bodyToString(chunk, isJson)
         }
 
         const filteredBody = filterBody({

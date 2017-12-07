@@ -14,6 +14,7 @@ cache:
 
 install:
   - npm i
+  - npm i --no-save winston@next
 
 script:
   - npm run lint

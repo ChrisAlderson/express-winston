@@ -30,20 +30,17 @@
   "scripts": {
     "coveralls": "cat ./coverage/lcov.info | node ./node_modules/.bin/coveralls",
     "lint": "./node_modules/.bin/eslint test/** *.js",
-    "release": "./node_modules/.bin/standard-version",
     "test": "./node_modules/.bin/nyc --reporter=text --reporter=lcov ./node_modules/.bin/mocha --timeout 15000 --reporter spec test/**"
   },
   "dependencies": {},
   "devDependencies": {
-    "chai": "^4.1.2",
     "coveralls": "^3.0.0",
     "eslint": "^4.12.1",
     "eslint-config-vixo": "^2.0.1",
     "mocha": "^4.0.1",
     "nyc": "^11.3.0",
-    "standard-version": "^4.2.0",
-    "supertest": "^3.0.0",
-    "winston": "^3.0.0-rc1"
+    "sinon": "^4.1.2",
+    "supertest": "^3.0.0"
   },
   "peerDependencies": {
     "winston": "^3.0.0-rc1"
