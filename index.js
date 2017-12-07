@@ -266,6 +266,14 @@ exports.logger = ({
 } = {}) => {
   return (req, res, next) => {
     req._startTime = new Date()
+    req._routeWhitelists = {
+      req: [],
+      res: [],
+      body: []
+    }
+    req._routeBlacklists = {
+      body: []
+    }
     req.url = req.originalUrl || req.url
 
     if (ignoredRoutes.indexOf(req.url) > -1) {
@@ -289,9 +297,18 @@ exports.logger = ({
 
       let metaObj = {}
       if (meta === true) {
+        const reqWhitelist = [].concat(
+          requestWhitelist,
+          req._routeWhitelists.req
+        )
+        const resWhitelist = [].concat(
+          responseWhitelist,
+          req._routeWhitelists.res
+        )
+
         Object.assign(metaObj, {
-          req: filterObject(req, requestWhitelist, requestFilter),
-          res: filterObject(res, responseWhitelist, responseFilter),
+          req: filterObject(req, reqWhitelist, requestFilter),
+          res: filterObject(res, resWhitelist, responseFilter),
           responseTime: res.responseTime
         })
 
@@ -306,8 +323,14 @@ exports.logger = ({
           req,
           requestWhitelist,
           requestFilter,
-          bodyWhitelist,
-          bodyBlacklist
+          bodyWhitelist: [].concat(
+            bodyWhitelist,
+            req._routeWhitelists.body
+          ),
+          bodyBlacklist: [].concat(
+            bodyBlacklist,
+            req._routeBlacklists.body
+          )
         })
 
         if (metaObj.req) {
